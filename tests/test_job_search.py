@@ -40,3 +40,26 @@ def test_infer_country_from_city_only_job_locations():
     assert _infer_country("Berlin") == "Germany"
     assert _infer_country("Amsterdam") == "Netherlands"
     assert _infer_country("Paris") is None
+
+def test_generic_manager_title_is_not_a_match_for_project_search():
+    job = {
+        "job_title": "Territory Account Manager",
+        "description": "Manage enterprise sales accounts and business development.",
+        "skills": "Sales",
+        "seniority": "Senior",
+    }
+    score, reasons = _score(job, "Project Manager or Business Operations Manager with 5 years experience and Jira")
+    assert score == 0
+    assert "does not match" in reasons
+
+def test_requested_role_and_tools_receive_relevant_score():
+    job = {
+        "job_title": "Project Manager",
+        "description": "Lead projects using Jira, Confluence and Agile methods.",
+        "skills": "Jira Confluence Agile",
+        "seniority": "Mid-level",
+    }
+    score, reasons = _score(job, "Project Manager with 5 years experience, Jira, Confluence and Agile")
+    assert score >= 60
+    assert "Requested title" in reasons
+    assert "Relevant skills/tools" in reasons
