@@ -40,7 +40,7 @@ def _extract_items(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         return [x for x in payload if isinstance(x, dict)]
     if isinstance(payload, dict):
-        for key in ("data", "jobs", "results", "items", "vacancies", "stellenangebote"):
+        for key in ("data", "jobs", "results", "items", "vacancies", "stellenangebote", "jvs", "offers", "content"):
             value = payload.get(key)
             if isinstance(value, list):
                 return [x for x in value if isinstance(x, dict)]
@@ -184,7 +184,7 @@ def _score(job: dict[str, Any], profile: str) -> tuple[int, str]:
         return 0, "Job title does not match a requested role"
 
     score = 50
-    reasons = ["Requested title: " + ", ".join(title_hits[:3])]
+    reasons = ["Title match: " + ", ".join(title_hits[:3])]
     terms = [t for t in _profile_terms(profile) if t not in requested and len(t) > 2]
     tool_hits = [term for term in terms if re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", body)]
     if tool_hits:
@@ -313,6 +313,21 @@ def _fetch_ats(session: requests.Session) -> tuple[list[dict[str, Any]], str]:
             response.raise_for_status()
             payload = response.json()
             items = _extract_items(payload)
+        elif provider == "recruitee":
+            url = f"https://{slug}.recruitee.com/api/offers"
+            response = session.get(url, timeout=25)
+            response.raise_for_status()
+            items = _extract_items(response.json())
+        elif provider == "smartrecruiters":
+            url = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings"
+            response = session.get(url, params={"limit": 100}, timeout=25)
+            response.raise_for_status()
+            items = _extract_items(response.json())
+            for item in items:
+                item.setdefault("url", f"https://jobs.smartrecruiters.com/{slug}/{item.get('id', '')}")
+                item.setdefault("title", item.get("name"))
+                item.setdefault("company_name", slug)
+                item.setdefault("location", item.get("location", {}).get("city", "") if isinstance(item.get("location"), dict) else item.get("location", ""))
         else:
             continue
         for item in items:
