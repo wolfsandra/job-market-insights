@@ -16,10 +16,18 @@ Select Germany and/or the Netherlands, then choose **Search live vacancies**. Re
 ## Phase 1 sources
 - **Germany:** Federal Employment Agency public job-search API.
 - **Germany / Netherlands:** Arbeitnow public job-board feed (its coverage is not comprehensive and is more technology-oriented).
+- **Germany / Netherlands:** Adzuna API connector (optional; requires a free developer app ID and key, stored as Render environment variables).
 - **Employer career pages:** public Greenhouse, Lever and Ashby job-board APIs when employer board slugs are configured.
 - **Netherlands government:** the official [Werken voor Nederland](https://www.werkenvoornederland.nl/vacatures) portal is linked in the app. The government data catalogue describes a vacancy API for central-government career sites, but the documentation requires separate access. The UWV confirms Werk.nl does not provide a public API for all its vacancies. The application does not scrape undocumented or protected pages.
 
-### Configure employer ATS boards
+### Configure Adzuna
+Register at [Adzuna Developer](https://developer.adzuna.com/) to obtain an `app_id` and `app_key`, then add these as environment variables in Render:
+- `ADZUNA_APP_ID`
+- `ADZUNA_APP_KEY`
+
+Adzuna's API documentation describes country-specific job search endpoints for Germany (`de`) and the Netherlands (`nl`). Personal job-search use is permitted under its API terms; observe the provider's display and attribution requirements.
+
+## Configure employer ATS boards
 Set a Render environment variable named `ATS_BOARDS` to a JSON array, for example:
 ```json
 [
