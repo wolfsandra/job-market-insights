@@ -57,7 +57,8 @@ def _country_allowed(location: str, remote: bool, countries: list[str]) -> bool:
 
 def _normalise(raw: dict[str, Any], source: str, forced_country: str | None = None) -> dict[str, Any] | None:
     title = _plain(raw.get("title") or raw.get("job_title") or raw.get("beruf") or raw.get("stellenbezeichnung") or raw.get("name"))
-    company = _plain(raw.get("company") or raw.get("company_name") or raw.get("employer") or raw.get("arbeitgeber") or raw.get("firmenname"))
+    company_obj = raw.get("company") or raw.get("company_name") or raw.get("employer") or raw.get("arbeitgeber") or raw.get("firmenname")
+    company = _plain(company_obj.get("display_name") if isinstance(company_obj, dict) else company_obj)
     loc_obj = raw.get("location") or raw.get("arbeitsort") or raw.get("workplace") or ""
     if isinstance(loc_obj, dict):
         location = _plain(loc_obj)
@@ -66,7 +67,7 @@ def _normalise(raw: dict[str, Any], source: str, forced_country: str | None = No
     location = location or forced_country or "Not specified"
     description = _plain(raw.get("description") or raw.get("descriptionPlain") or raw.get("content") or raw.get("jobDescription") or raw.get("stellenbeschreibung"))
     tags = _plain(raw.get("tags") or raw.get("skills") or raw.get("department") or raw.get("team") or "")
-    url = _plain(raw.get("applyUrl") or raw.get("apply_url") or raw.get("hostedUrl") or raw.get("absolute_url") or raw.get("url") or raw.get("job_url"))
+    url = _plain(raw.get("applyUrl") or raw.get("apply_url") or raw.get("hostedUrl") or raw.get("absolute_url") or raw.get("redirect_url") or raw.get("url") or raw.get("job_url"))
     ref = _plain(raw.get("referenznummer") or raw.get("refnr") or raw.get("id"))
     if not url and source == "Federal Employment Agency" and ref:
         url = f"https://www.arbeitsagentur.de/jobsuche/jobdetail/{ref}"
@@ -203,6 +204,36 @@ def _fetch_ba(session: requests.Session, profile: str) -> tuple[list[dict[str, A
         time.sleep(0.2)
     return rows, "ok"
 
+def _fetch_adzuna(session: requests.Session, profile: str, countries: list[str]) -> tuple[list[dict[str, Any]], str]:
+    app_id = os.getenv("ADZUNA_APP_ID", "").strip()
+    app_key = os.getenv("ADZUNA_APP_KEY", "").strip()
+    if not app_id or not app_key:
+        return [], "Not configured (add ADZUNA_APP_ID and ADZUNA_APP_KEY)"
+    country_codes = {"Germany": "de", "Netherlands": "nl"}
+    terms = _profile_terms(profile)[:3]
+    rows = []
+    for country in countries:
+        for term in terms:
+            response = session.get(
+                f"https://api.adzuna.com/v1/api/jobs/{country_codes[country]}/search/1",
+                params={
+                    "app_id": app_id,
+                    "app_key": app_key,
+                    "results_per_page": 50,
+                    "what": term,
+                    "max_days_old": 30,
+                    "content-type": "application/json",
+                },
+                timeout=30,
+            )
+            response.raise_for_status()
+            for item in _extract_items(response.json()):
+                row = _normalise(item, "Adzuna")
+                if row and _country_allowed(row["location"], row["remote"], [country]):
+                    rows.append(row)
+            time.sleep(0.25)
+    return rows, "ok"
+
 def _fetch_ats(session: requests.Session) -> tuple[list[dict[str, Any]], str]:
     config = os.getenv("ATS_BOARDS", "").strip()
     if not config:
@@ -256,6 +287,7 @@ def search_jobs(profile: str, countries: list[str]) -> tuple[list[dict[str, Any]
     connectors = [
         ("Federal Employment Agency", lambda: _fetch_ba(session, profile)),
         ("Arbeitnow", lambda: _fetch_arbeitnow(session, countries)),
+        ("Adzuna", lambda: _fetch_adzuna(session, profile, countries)),
         ("Employer ATS boards", lambda: _fetch_ats(session)),
     ]
     for name, connector in connectors:
