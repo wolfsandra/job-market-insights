@@ -292,12 +292,12 @@ def search_jobs(profile: str, countries: list[str]) -> tuple[list[dict[str, Any]
     ]
     for name, connector in connectors:
         try:
-            rows, _ = connector()
+            rows, note = connector()
             if name == "Employer ATS boards":
                 rows = [r for r in rows if _country_allowed(r["location"], r["remote"], countries)
                         or any(country.lower() in r["location"].lower() for country in countries)]
             all_rows.extend(rows)
-            statuses[name] = {"ok": True, "count": len(rows)}
+            statuses[name] = {"ok": True, "count": len(rows), "message": "" if note == "ok" else note}
         except Exception as exc:
             statuses[name] = {"ok": False, "count": 0, "message": str(exc)[:180]}
 
