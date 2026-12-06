@@ -108,10 +108,10 @@ st.markdown(
     """
 )
 st.markdown(
-    "- [German Federal Employment Agency job search](https://www.arbeitsagentur.de/jobsuche)  \\n"
-    "- [Dutch government vacancies — Werken voor Nederland](https://www.werkenvoornederland.nl/vacatures)  \\n"
-    "- [Dutch national vacancy service — Werk.nl](https://www.werk.nl/werkzoekenden/vacatures/)  \\n"
-    "- [Arbeitnow](https://www.arbeitnow.com/)  \\n"
+    "- [German Federal Employment Agency job search](https://www.arbeitsagentur.de/jobsuche)  \n"
+    "- [Dutch government vacancies — Werken voor Nederland](https://www.werkenvoornederland.nl/vacatures)  \n"
+    "- [Dutch national vacancy service — Werk.nl](https://www.werk.nl/werkzoekenden/vacatures/)  \n"
+    "- [Arbeitnow](https://www.arbeitnow.com/)  \n"
     "- [Adzuna API developer portal](https://developer.adzuna.com/)"
 )
 st.info(
