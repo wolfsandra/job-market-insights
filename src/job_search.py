@@ -50,7 +50,7 @@ def _country_allowed(location: str, remote: bool, countries: list[str]) -> bool:
     loc = location.lower()
     for country in countries:
         aliases = COUNTRY_ALIASES[country]
-        if any(re.search(r"\\b" + re.escape(alias) + r"\\b", loc) for alias in aliases):
+        if any(re.search(r"\b" + re.escape(alias) + r"\b", loc) for alias in aliases):
             return True
     # Keep explicit Europe-wide remote vacancies in scope, but not unqualified "remote".
     return remote and any(x in loc for x in ("europe", "eu-wide", "emea", "european union"))
