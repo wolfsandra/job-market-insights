@@ -207,7 +207,9 @@ def _fetch_ats(session: requests.Session) -> tuple[list[dict[str, Any]], str]:
             continue
         if provider == "greenhouse":
             url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs"
-            payload = session.get(url, params={"content": "true"}, timeout=25).json()
+            response = session.get(url, params={"content": "true"}, timeout=25)
+            response.raise_for_status()
+            payload = response.json()
             items = _extract_items(payload)
         elif provider == "lever":
             url = f"https://api.eu.lever.co/v0/postings/{slug}"
@@ -219,14 +221,18 @@ def _fetch_ats(session: requests.Session) -> tuple[list[dict[str, Any]], str]:
             items = _extract_items(response.json())
         elif provider == "ashby":
             url = f"https://api.ashbyhq.com/posting-api/job-board/{slug}"
-            payload = session.get(url, params={"includeCompensation": "true"}, timeout=25).json()
+            response = session.get(url, params={"includeCompensation": "true"}, timeout=25)
+            response.raise_for_status()
+            payload = response.json()
             items = _extract_items(payload)
         else:
             continue
         for item in items:
             row = _normalise(item, f"{provider.title()} ATS", country)
             if row:
-                row["location"] = row["location"] or country
+                # ATS location fields often contain a city but omit the country.
+                if country.lower() not in row["location"].lower():
+                    row["location"] = f"{row['location']}, {country}"
                 rows.append(row)
         time.sleep(0.5)
     return rows, "ok"
