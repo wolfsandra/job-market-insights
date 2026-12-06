@@ -367,4 +367,3 @@ def search_jobs(profile: str, countries: list[str]) -> tuple[list[dict[str, Any]
     ranked.sort(key=lambda item: (item["match_score"], item.get("posted_date", "")), reverse=True)
     return ranked[:100], statuses
 
-return ranked[:300], statuses
