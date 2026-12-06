@@ -49,7 +49,8 @@ def _extract_items(payload: Any) -> list[dict[str, Any]]:
 def _country_allowed(location: str, remote: bool, countries: list[str]) -> bool:
     loc = location.lower()
     for country in countries:
-        if any(alias in loc for alias in COUNTRY_ALIASES[country]):
+        aliases = COUNTRY_ALIASES[country]
+        if any(re.search(r"\\b" + re.escape(alias) + r"\\b", loc) for alias in aliases):
             return True
     # Keep explicit Europe-wide remote vacancies in scope, but not unqualified "remote".
     return remote and any(x in loc for x in ("europe", "eu-wide", "emea", "european union"))
@@ -113,16 +114,25 @@ def _profile_terms(profile: str) -> list[str]:
         "data analyst", "business analyst", "bi analyst", "business intelligence", "reporting analyst",
         "ai project manager", "ai operations", "it project manager", "it business analyst",
         "machine learning", "data science", "product manager", "product analyst",
+        "visa sponsorship", "right to work", "work permit",
     ]
     found = [p for p in phrases if p in text]
-    # If the user wrote an unusual title, use the meaningful words in the prompt as a fallback.
-    if not found:
-        stop = {"looking", "look", "search", "find", "want", "need", "have", "with", "for", "and", "the", "from",
-                "years", "year", "experience", "experienced", "using", "use", "tools", "technology", "technologies",
-                "language", "languages", "fluent", "basic", "intermediate", "senior", "junior", "remote", "hybrid",
-                "germany", "german", "netherlands", "dutch", "location", "role", "roles", "job", "jobs", "work"}
-        found = [w for w in re.findall(r"[a-zA-Z][a-zA-Z0-9+#.-]{2,}", text) if w not in stop]
-    return list(dict.fromkeys(found))[:6]
+    stop = {
+        "looking", "look", "search", "find", "want", "need", "have", "with", "for", "and", "the", "from",
+        "years", "year", "experience", "experienced", "using", "use", "tools", "technology", "technologies",
+        "language", "languages", "fluent", "basic", "intermediate", "advanced", "proficient", "speak",
+        "senior", "junior", "remote", "hybrid", "onsite", "location", "role", "roles", "job", "jobs",
+        "work", "full", "time", "part", "permanent", "contract", "salary", "minimum", "maximum",
+        "germany", "german", "deutschland", "netherlands", "dutch", "nederland", "holland",
+        "english", "french", "spanish", "italian", "polish", "portuguese", "swedish", "danish",
+        "norwegian", "turkish", "arabic", "europe", "european", "berlin", "amsterdam", "utrecht",
+        "rotterdam", "munich", "hamburg", "frankfurt", "yrs",
+    }
+    tokens = [
+        token for token in re.findall(r"[a-zA-Z][a-zA-Z0-9+#.-]{2,}", text)
+        if token not in stop and not token.isdigit()
+    ]
+    return list(dict.fromkeys(found + tokens))[:24]
 
 def _score(job: dict[str, Any], profile: str) -> tuple[int, str]:
     prompt = profile.lower()
