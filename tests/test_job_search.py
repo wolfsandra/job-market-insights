@@ -63,3 +63,8 @@ def test_requested_role_and_tools_receive_relevant_score():
     assert score >= 60
     assert "Requested title" in reasons
     assert "Relevant skills/tools" in reasons
+
+
+def test_infer_country_recognises_netherlands_aliases():
+    assert _infer_country('Netherlands') == 'Netherlands'
+    assert _infer_country('The Hague, NL') == 'Netherlands'
