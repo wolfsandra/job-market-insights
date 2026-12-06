@@ -1,6 +1,6 @@
 import pytest
 
-from src.job_search import _country_allowed, _normalise, _profile_terms, _score
+from src.job_search import _country_allowed, _infer_country, _normalise, _profile_terms, _score
 
 def test_profile_terms_detects_multiple_role_phrases():
     terms = _profile_terms("I want Project Manager or Business Operations roles in Germany")
@@ -35,3 +35,8 @@ def test_profile_score_rewards_title_match():
     score, reasons = _score(job, "Senior Project Manager with 5 years experience and Jira")
     assert score > 0
     assert "Title" in reasons
+
+def test_infer_country_from_city_only_job_locations():
+    assert _infer_country("Berlin") == "Germany"
+    assert _infer_country("Amsterdam") == "Netherlands"
+    assert _infer_country("Paris") is None
