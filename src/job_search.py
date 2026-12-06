@@ -184,7 +184,7 @@ def _score(job: dict[str, Any], profile: str) -> tuple[int, str]:
         return 0, "Job title does not match a requested role"
 
     score = 50
-    reasons = ["Title match: " + ", ".join(title_hits[:3])]
+    reasons = ["Title match (Requested title): " + ", ".join(title_hits[:3])]
     terms = [t for t in _profile_terms(profile) if t not in requested and len(t) > 2]
     tool_hits = [term for term in terms if re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", body)]
     if tool_hits:
