@@ -47,7 +47,9 @@ def text(value: Any) -> str:
     return re.sub(r"<[^>]+>", " ", str(value)).strip()
 
 def classify(title: str, description: str = "", tags: str = "") -> str | None:
-    haystack = f"{title} {description} {tags}".lower()
+    # Prefer title and structured tags to avoid matching unrelated roles that
+    # merely mention a function somewhere in a long description.
+    haystack = f"{title} {tags}".lower()
     for category, pattern in ROLE_PATTERNS.items():
         if re.search(pattern, haystack, flags=re.I):
             return category
@@ -87,7 +89,8 @@ def normalize(item: dict[str, Any], source: str) -> dict[str, Any] | None:
     if salary and salary < 10000:
         salary = None
     seniority = text(item.get("seniority") or item.get("experience") or item.get("level") or "Not specified")
-    remote = item.get("remote", item.get("is_remote", False))
+    remote_value = item.get("remote", item.get("is_remote", False))
+    remote = remote_value is True or str(remote_value).strip().lower() in {"true", "yes", "remote", "1"}
     job_id = text(item.get("id") or item.get("slug")) or hashlib.sha256(url.encode()).hexdigest()[:20]
     return {
         "id": f"{source}:{job_id}",
