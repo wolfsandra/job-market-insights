@@ -316,6 +316,36 @@ def _fetch_himalayas(session: requests.Session, profile: str, countries: list[st
             time.sleep(0.25)
     return rows, "ok"
 
+
+def _fetch_jobicy(session: requests.Session, profile: str, countries: list[str]) -> tuple[list[dict[str, Any]], str]:
+    rows = []
+    terms = _profile_terms(profile)[:3] or ["project manager"]
+    for term in terms:
+        response = session.get(
+            "https://jobicy.com/api/jobs",
+            params={"count": 100, "geo": "europe", "tag": term, "order": "match"},
+            timeout=25,
+        )
+        response.raise_for_status()
+        for item in _extract_items(response.json()):
+            geo = _plain(item.get("jobGeo") or item.get("geo") or item.get("location"))
+            if not any(_country_allowed(geo, True, [country]) for country in countries):
+                continue
+            adapted = {
+                "title": item.get("jobTitle") or item.get("title"),
+                "company_name": item.get("companyName") or item.get("company"),
+                "location": geo,
+                "description": item.get("jobDescription") or item.get("jobExcerpt") or item.get("description"),
+                "url": item.get("url") or item.get("jobUrl"),
+                "created_at": item.get("pubDate") or item.get("publishedAt"),
+                "remote": True,
+            }
+            row = _normalise(adapted, "Jobicy")
+            if row:
+                rows.append(row)
+        time.sleep(0.25)
+    return rows, "ok"
+
 def _fetch_ats(session: requests.Session) -> tuple[list[dict[str, Any]], str]:
     config = os.getenv("ATS_BOARDS", "").strip()
     if not config:
@@ -385,6 +415,7 @@ def search_jobs(profile: str, countries: list[str]) -> tuple[list[dict[str, Any]
         ("Arbeitnow", lambda: _fetch_arbeitnow(session, countries)),
         ("Adzuna", lambda: _fetch_adzuna(session, profile, countries)),
         ("Himalayas (remote)", lambda: _fetch_himalayas(session, profile, countries)),
+        ("Jobicy (remote)", lambda: _fetch_jobicy(session, profile, countries)),
         ("Employer ATS boards", lambda: _fetch_ats(session)),
     ]
     if "Germany" in countries:
