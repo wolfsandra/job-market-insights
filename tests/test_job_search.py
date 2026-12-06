@@ -1,0 +1,37 @@
+import pytest
+
+from src.job_search import _country_allowed, _normalise, _profile_terms, _score
+
+def test_profile_terms_detects_multiple_role_phrases():
+    terms = _profile_terms("I want Project Manager or Business Operations roles in Germany")
+    assert "project manager" in terms
+    assert "business operations" in terms
+
+def test_normalise_arbeitnow_job():
+    row = _normalise({
+        "title": "Project Manager",
+        "company_name": "Example GmbH",
+        "location": "Berlin, Germany",
+        "url": "https://example.com/job/1",
+        "tags": ["Jira", "Agile"],
+        "created_at": 1760000000,
+    }, "Arbeitnow")
+    assert row["job_title"] == "Project Manager"
+    assert row["company"] == "Example GmbH"
+    assert row["apply_url"].startswith("https://")
+
+def test_country_filter_keeps_germany_and_netherlands():
+    assert _country_allowed("Berlin, Germany", False, ["Germany", "Netherlands"])
+    assert _country_allowed("Amsterdam, Netherlands", False, ["Germany", "Netherlands"])
+    assert not _country_allowed("Paris, France", False, ["Germany", "Netherlands"])
+
+def test_profile_score_rewards_title_match():
+    job = {
+        "job_title": "Project Manager",
+        "description": "Manage projects with Jira and Agile methods.",
+        "skills": "Jira Agile",
+        "seniority": "Senior",
+    }
+    score, reasons = _score(job, "Senior Project Manager with 5 years experience and Jira")
+    assert score > 0
+    assert "Title" in reasons
