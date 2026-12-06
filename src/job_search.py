@@ -281,6 +281,41 @@ def _fetch_adzuna(session: requests.Session, profile: str, countries: list[str])
             time.sleep(0.25)
     return rows, "ok"
 
+
+def _fetch_himalayas(session: requests.Session, profile: str, countries: list[str]) -> tuple[list[dict[str, Any]], str]:
+    rows = []
+    terms = _profile_terms(profile)[:3] or ["project manager"]
+    codes = {"Germany": "DE", "Netherlands": "NL"}
+    for country in countries:
+        for term in terms:
+            response = session.get(
+                "https://himalayas.app/jobs/api/search",
+                params={"q": term, "country": codes[country], "worldwide": "true", "page": 1},
+                timeout=25,
+            )
+            response.raise_for_status()
+            for item in _extract_items(response.json()):
+                restrictions = item.get("locationRestrictions") or []
+                restriction_text = " ".join(_plain(x) for x in restrictions).lower() if isinstance(restrictions, list) else _plain(restrictions).lower()
+                if restriction_text and not _country_allowed(restriction_text, False, [country]):
+                    continue
+                adapted = {
+                    "title": item.get("title"),
+                    "company_name": item.get("companyName") or item.get("company"),
+                    "location": ", ".join(restrictions) if isinstance(restrictions, list) else restriction_text,
+                    "description": item.get("description") or item.get("excerpt"),
+                    "url": item.get("applicationLink") or item.get("url"),
+                    "created_at": item.get("pubDate") or item.get("publishedAt"),
+                    "remote": True,
+                }
+                row = _normalise(adapted, "Himalayas")
+                if row:
+                    row["location"] = row["location"] or "Remote — " + country + " eligible"
+                    row["remote"] = True
+                    rows.append(row)
+            time.sleep(0.25)
+    return rows, "ok"
+
 def _fetch_ats(session: requests.Session) -> tuple[list[dict[str, Any]], str]:
     config = os.getenv("ATS_BOARDS", "").strip()
     if not config:
@@ -349,6 +384,7 @@ def search_jobs(profile: str, countries: list[str]) -> tuple[list[dict[str, Any]
     connectors = [
         ("Arbeitnow", lambda: _fetch_arbeitnow(session, countries)),
         ("Adzuna", lambda: _fetch_adzuna(session, profile, countries)),
+        ("Himalayas (remote)", lambda: _fetch_himalayas(session, profile, countries)),
         ("Employer ATS boards", lambda: _fetch_ats(session)),
     ]
     if "Germany" in countries:
