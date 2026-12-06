@@ -73,3 +73,15 @@ def test_infer_country_recognises_netherlands_aliases():
 def test_country_filter_accepts_worldwide_remote_roles():
     assert _country_allowed('Anywhere / worldwide', True, ['Germany'])
     assert not _country_allowed('Paris, France', False, ['Germany', 'Netherlands'])
+
+
+def test_remote_country_filter_rejects_mixed_regions_and_unknown_locations():
+    assert not _country_allowed("APAC, Europe, USA", True, ["Germany", "Netherlands"])
+    assert not _country_allowed("", True, ["Germany", "Netherlands"])
+    assert not _country_allowed("Not specified", True, ["Germany", "Netherlands"])
+    assert _country_allowed("Europe", True, ["Germany", "Netherlands"])
+
+
+def test_remote_country_filter_accepts_worldwide():
+    assert _country_allowed("Worldwide", True, ["Germany"])
+    assert _country_allowed("Anywhere", True, ["Netherlands"])
