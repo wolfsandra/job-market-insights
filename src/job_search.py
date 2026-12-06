@@ -285,11 +285,12 @@ def search_jobs(profile: str, countries: list[str]) -> tuple[list[dict[str, Any]
     statuses: dict[str, dict[str, Any]] = {}
 
     connectors = [
-        ("Federal Employment Agency", lambda: _fetch_ba(session, profile)),
         ("Arbeitnow", lambda: _fetch_arbeitnow(session, countries)),
         ("Adzuna", lambda: _fetch_adzuna(session, profile, countries)),
         ("Employer ATS boards", lambda: _fetch_ats(session)),
     ]
+    if "Germany" in countries:
+        connectors.insert(0, ("Federal Employment Agency", lambda: _fetch_ba(session, profile)))
     for name, connector in connectors:
         try:
             rows, note = connector()
