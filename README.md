@@ -1,40 +1,51 @@
-# European Job Market Monitor
+# Personalised Job Search — Germany & Netherlands
 
-A Streamlit dashboard that collects and tracks public job listings across Europe for:
-- Project Management (Project Manager, PMO, Program / Project Coordinator, Delivery Manager)
-- Business Operations (Operations, Process Improvement, Business Operations)
-- HR (People Operations, Talent Acquisition, HR Business Partner, HR Generalist)
-- Data Analysis (Data Analyst, Business Analyst, BI / Reporting Analyst)
-- AI / IT (AI and IT project roles, AI Operations, Machine Learning and related roles)
+A Streamlit application where a job seeker describes their requirements in one natural-language prompt. The application searches connected public vacancy sources, ranks returned listings against the prompt, and links directly to the original vacancy.
 
-## Live data collection
-A GitHub Actions workflow runs every day at **06:00 UTC** and can also be started manually from the Actions tab. It collects public vacancies from:
-- [Arbeitnow](https://www.arbeitnow.com/) — broad Europe-focused job feed with particularly strong German coverage.
-- [EuroJobs](https://eurojobs.ai/) — European IT-focused job feed.
+## User experience
+Write one prompt with any combination of:
+- Desired job titles, functions and seniority
+- Years of experience and responsibilities
+- Tools, platforms, methods and technologies
+- Languages and proficiency requirements
+- Preferred cities, countries, commuting radius and remote / hybrid / onsite preference
+- Employment type, salary expectations and work authorisation
 
-The collector normalizes records, matches the target role groups, deduplicates listings, and stores the rolling feed in `data/jobs.json`. The dashboard displays links to original listings. Sources and coverage vary; no single feed represents every European vacancy.
+Select Germany and/or the Netherlands, then choose **Search live vacancies**. Results are deduplicated and ranked with a transparent keyword relevance score. The prompt is not sent to an external AI provider.
 
-## Run locally
+## Phase 1 sources
+- **Germany:** Federal Employment Agency public job-search API.
+- **Germany / Netherlands:** Arbeitnow public job-board feed (its coverage is not comprehensive and is more technology-oriented).
+- **Employer career pages:** public Greenhouse, Lever and Ashby job-board APIs when employer board slugs are configured.
+- **Netherlands government:** the official [Werken voor Nederland](https://www.werkenvoornederland.nl/vacatures) portal is linked in the app. The government data catalogue describes a vacancy API for central-government career sites, but the documentation requires separate access. The UWV confirms Werk.nl does not provide a public API for all its vacancies. The application does not scrape undocumented or protected pages.
+
+### Configure employer ATS boards
+Set a Render environment variable named `ATS_BOARDS` to a JSON array, for example:
+```json
+[
+  {"provider":"greenhouse","slug":"example-company","country":"Germany"},
+  {"provider":"lever","slug":"another-company","country":"Netherlands"},
+  {"provider":"ashby","slug":"ai-company","country":"Germany"}
+]
+```
+Only use employer board slugs you have identified from their public careers pages. Public ATS APIs return one employer's board at a time; they are not global search engines. Keep the list to employers you actually want to monitor.
+
+## Local setup
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python scripts/fetch_jobs.py
 streamlit run app.py
 ```
-
-## Schedule and workflow
-The workflow is `.github/workflows/job-search.yml`. It requires repository Actions permissions that allow the workflow token to write repository contents. The scheduled run commits updated `data/jobs.json` only when the feed changes.
 
 ## Tests
 ```bash
 pytest -q
 ```
 
-## Data quality and limitations
-- Listings are public-feed results, not endorsements or guarantees that a vacancy remains open.
-- Always confirm the vacancy on the employer's original page before applying.
-- Salary is frequently not disclosed and is left blank when unavailable.
-- The feeds are strongest in their respective coverage areas; role matching is keyword-based and may miss relevant vacancies or include false positives.
-- This is a job discovery aid, not an employment agency or a guarantee of complete Europe-wide coverage.
-- The dashboard falls back to clearly labelled synthetic sample data only until the first live collection succeeds.
+## Important limitations
+- Phase 1 performs a live search when a user submits a prompt. It does not yet save personal profiles, send alerts, or run background searches for each user.
+- The relevance score is keyword-based, not an AI judgement or guarantee of eligibility.
+- Job-board coverage varies; some employers do not expose public feeds, and some platforms require commercial API access or a partnership.
+- Salary, language requirements and work-authorisation details may be missing. Verify all details and vacancy status on the employer's original page.
+- The app is a discovery tool, not an employment agency.
