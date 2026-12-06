@@ -46,6 +46,31 @@ def _extract_items(payload: Any) -> list[dict[str, Any]]:
                 return [x for x in value if isinstance(x, dict)]
     return []
 
+GERMAN_CITIES = {
+    "berlin", "hamburg", "munich", "münchen", "cologne", "köln", "frankfurt", "frankfurt am main",
+    "stuttgart", "düsseldorf", "dusseldorf", "leipzig", "dresden", "hannover", "hanover", "nuremberg",
+    "nürnberg", "bremen", "bonn", "essen", "dortmund", "heidelberg", "freiburg", "karlsruhe",
+    "mannheim", "augsburg", "mainz", "wiesbaden", "regensburg", "ulm", "potsdam", "münster",
+}
+DUTCH_CITIES = {
+    "amsterdam", "rotterdam", "the hague", "den haag", "utrecht", "eindhoven", "groningen",
+    "tilburg", "almere", "breda", "nijmegen", "haarlem", "arnhem", "enschede", "maastricht",
+    "leiden", "delft", "amersfoort", "zwolle", "apeldoorn",
+}
+
+def _infer_country(location: str) -> str | None:
+    loc = location.lower().strip()
+    if any(re.search(r"\\b" + re.escape(alias) + r"\\b", loc) for alias in COUNTRY_ALIASES["Germany"]):
+        return "Germany"
+    if any(re.search(r"\\b" + re.escape(alias) + r"\\b", loc) for alias in COUNTRY_ALIASES["Netherlands"]):
+        return "Netherlands"
+    city = loc.split(",")[0].strip()
+    if city in GERMAN_CITIES:
+        return "Germany"
+    if city in DUTCH_CITIES:
+        return "Netherlands"
+    return None
+
 def _country_allowed(location: str, remote: bool, countries: list[str]) -> bool:
     loc = location.lower()
     for country in countries:
@@ -176,8 +201,12 @@ def _fetch_arbeitnow(session: requests.Session, countries: list[str]) -> tuple[l
         payload = response.json()
         for item in _extract_items(payload):
             row = _normalise(item, "Arbeitnow")
-            if row and _country_allowed(row["location"], row["remote"], countries):
-                rows.append(row)
+            if row:
+                inferred = _infer_country(row["location"])
+                if inferred in countries:
+                    if inferred.lower() not in row["location"].lower():
+                        row["location"] = f"{row['location']}, {inferred}"
+                    rows.append(row)
         links = payload.get("links", {}) if isinstance(payload, dict) else {}
         if isinstance(payload, dict) and not links.get("next"):
             break
