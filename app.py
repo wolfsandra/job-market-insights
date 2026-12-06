@@ -112,7 +112,7 @@ st.markdown(
 "
     "- [Dutch national vacancy service — Werk.nl](https://www.werk.nl/werkzoekenden/vacatures/)  
 "
-    "- [Arbeitnow](https://www.arbeitnow.com/)"
+    "- [Arbeitnow](https://www.arbeitnow.com/)  \n- [Adzuna API developer portal](https://developer.adzuna.com/)"
 )
 st.info(
     "This first phase performs a live search when you submit your prompt. It does not yet save personal profiles, "
