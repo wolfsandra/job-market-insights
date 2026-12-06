@@ -68,3 +68,8 @@ def test_requested_role_and_tools_receive_relevant_score():
 def test_infer_country_recognises_netherlands_aliases():
     assert _infer_country('Netherlands') == 'Netherlands'
     assert _infer_country('The Hague, NL') == 'Netherlands'
+
+
+def test_country_filter_accepts_worldwide_remote_roles():
+    assert _country_allowed('Anywhere / worldwide', True, ['Germany'])
+    assert not _country_allowed('Paris, France', False, ['Germany', 'Netherlands'])
