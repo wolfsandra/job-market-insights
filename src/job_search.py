@@ -78,7 +78,7 @@ def _country_allowed(location: str, remote: bool, countries: list[str]) -> bool:
         if any(re.search(r"\b" + re.escape(alias) + r"\b", loc) for alias in aliases):
             return True
     # Keep explicit Europe-wide remote vacancies in scope, but not unqualified "remote".
-    return remote and any(x in loc for x in ("europe", "eu-wide", "emea", "european union"))
+    return remote and any(x in loc for x in ("europe", "eu-wide", "emea", "european union", "worldwide", "anywhere", "global"))
 
 def _normalise(raw: dict[str, Any], source: str, forced_country: str | None = None) -> dict[str, Any] | None:
     title = _plain(raw.get("title") or raw.get("job_title") or raw.get("beruf") or raw.get("stellenbezeichnung") or raw.get("name"))
