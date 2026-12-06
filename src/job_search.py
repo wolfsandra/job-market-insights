@@ -62,7 +62,7 @@ def _infer_country(location: str) -> str | None:
     loc = location.lower().strip()
     if any(re.search(r"\b" + re.escape(alias) + r"\b", loc) for alias in COUNTRY_ALIASES["Germany"]):
         return "Germany"
-    if any(re.search(r"\\b" + re.escape(alias) + r"\\b", loc) for alias in COUNTRY_ALIASES["Netherlands"]):
+    if any(re.search(r"\b" + re.escape(alias) + r"\b", loc) for alias in COUNTRY_ALIASES["Netherlands"]):
         return "Netherlands"
     city = loc.split(",")[0].strip()
     if city in GERMAN_CITIES:
