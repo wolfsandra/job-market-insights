@@ -1,6 +1,10 @@
 name: Daily European Job Search
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "data/jobs.json"
   schedule:
     - cron: "0 6 * * *"
   workflow_dispatch:
