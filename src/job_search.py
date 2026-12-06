@@ -72,13 +72,22 @@ def _infer_country(location: str) -> str | None:
     return None
 
 def _country_allowed(location: str, remote: bool, countries: list[str]) -> bool:
-    loc = location.lower()
+    loc = re.sub(r"\s+", " ", (location or "").lower()).strip()
+    if not loc or loc in {"not specified", "remote"}:
+        return False
     for country in countries:
         aliases = COUNTRY_ALIASES[country]
         if any(re.search(r"\b" + re.escape(alias) + r"\b", loc) for alias in aliases):
             return True
-    # Keep explicit Europe-wide remote vacancies in scope, but not unqualified "remote".
-    return remote and any(x in loc for x in ("europe", "eu-wide", "emea", "european union", "worldwide", "anywhere", "global"))
+    # A worldwide/anywhere restriction explicitly includes both target countries.
+    if remote and any(term in loc for term in ("worldwide", "anywhere", "global")):
+        return True
+    # Accept a Europe-only remote designation, not mixed regions like "APAC, Europe, USA".
+    europe_only = {
+        "europe", "remote europe", "europe remote", "remote - europe",
+        "europe only", "eu", "eu-wide", "european union",
+    }
+    return remote and loc in europe_only
 
 def _normalise(raw: dict[str, Any], source: str, forced_country: str | None = None) -> dict[str, Any] | None:
     title = _plain(raw.get("title") or raw.get("job_title") or raw.get("beruf") or raw.get("stellenbezeichnung") or raw.get("name"))
@@ -297,7 +306,7 @@ def _fetch_himalayas(session: requests.Session, profile: str, countries: list[st
             for item in _extract_items(response.json()):
                 restrictions = item.get("locationRestrictions") or []
                 restriction_text = " ".join(_plain(x) for x in restrictions).lower() if isinstance(restrictions, list) else _plain(restrictions).lower()
-                if restriction_text and not _country_allowed(restriction_text, False, [country]):
+                if not restriction_text or not _country_allowed(restriction_text, True, [country]):
                     continue
                 adapted = {
                     "title": item.get("title"),
