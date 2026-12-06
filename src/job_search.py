@@ -60,7 +60,7 @@ DUTCH_CITIES = {
 
 def _infer_country(location: str) -> str | None:
     loc = location.lower().strip()
-    if any(re.search(r"\\b" + re.escape(alias) + r"\\b", loc) for alias in COUNTRY_ALIASES["Germany"]):
+    if any(re.search(r"\b" + re.escape(alias) + r"\b", loc) for alias in COUNTRY_ALIASES["Germany"]):
         return "Germany"
     if any(re.search(r"\\b" + re.escape(alias) + r"\\b", loc) for alias in COUNTRY_ALIASES["Netherlands"]):
         return "Netherlands"
@@ -130,68 +130,87 @@ def _normalise(raw: dict[str, Any], source: str, forced_country: str | None = No
         "remote": remote,
     }
 
+ROLE_PHRASES = (
+    "project manager", "project management", "program manager", "programme manager",
+    "project coordinator", "project lead", "project delivery lead", "project officer",
+    "pmo analyst", "pmo", "scrum master", "delivery manager",
+    "business operations manager", "business operations analyst", "business operations",
+    "operations manager", "operations analyst", "revenue operations",
+    "business analyst", "data analyst", "data analytics", "data analysis",
+    "bi analyst", "business intelligence analyst", "reporting analyst", "analytics",
+    "hr business partner", "hr generalist", "human resources", "people operations",
+    "people analyst", "talent acquisition", "recruitment analyst", "recruiter",
+    "it project coordinator", "it project manager", "it business analyst",
+    "ai project manager", "ai operations", "technology project manager",
+    "machine learning", "data science",
+)
+GENERIC_STOPWORDS = {
+    "looking", "look", "search", "find", "want", "need", "have", "with", "for", "and", "the", "from",
+    "years", "year", "experience", "experienced", "including", "professional", "strong", "skills",
+    "using", "use", "tools", "technology", "technologies", "language", "languages", "fluent", "basic",
+    "intermediate", "advanced", "proficient", "speak", "senior", "junior", "remote", "hybrid", "onsite",
+    "location", "role", "roles", "job", "jobs", "work", "full", "time", "part", "permanent", "contract",
+    "salary", "minimum", "maximum", "germany", "german", "deutschland", "netherlands", "dutch",
+    "nederland", "holland", "english", "french", "spanish", "italian", "polish", "portuguese",
+    "swedish", "danish", "norwegian", "turkish", "arabic", "europe", "european", "berlin",
+    "amsterdam", "utrecht", "rotterdam", "munich", "hamburg", "frankfurt", "yrs", "manager",
+    "business", "operations", "project", "analyst", "management", "stakeholder", "coordination",
+    "reporting", "company", "industry", "open", "prefer", "preferred", "okay", "willing",
+}
 def _profile_terms(profile: str) -> list[str]:
     text = profile.lower()
-    phrases = [
-        "project manager", "project management", "program manager", "programme manager",
-        "project coordinator", "pmo", "scrum master", "delivery manager",
-        "business operations", "operations manager", "operations analyst", "process improvement",
-        "hr business partner", "human resources", "people operations", "talent acquisition", "hr generalist",
-        "data analyst", "business analyst", "bi analyst", "business intelligence", "reporting analyst",
-        "ai project manager", "ai operations", "it project manager", "it business analyst",
-        "machine learning", "data science", "product manager", "product analyst",
-        "visa sponsorship", "right to work", "work permit",
-    ]
-    found = [p for p in phrases if p in text]
-    stop = {
-        "looking", "look", "search", "find", "want", "need", "have", "with", "for", "and", "the", "from",
-        "years", "year", "experience", "experienced", "using", "use", "tools", "technology", "technologies",
-        "language", "languages", "fluent", "basic", "intermediate", "advanced", "proficient", "speak",
-        "senior", "junior", "remote", "hybrid", "onsite", "location", "role", "roles", "job", "jobs",
-        "work", "full", "time", "part", "permanent", "contract", "salary", "minimum", "maximum",
-        "germany", "german", "deutschland", "netherlands", "dutch", "nederland", "holland",
-        "english", "french", "spanish", "italian", "polish", "portuguese", "swedish", "danish",
-        "norwegian", "turkish", "arabic", "europe", "european", "berlin", "amsterdam", "utrecht",
-        "rotterdam", "munich", "hamburg", "frankfurt", "yrs",
-    }
+    found = [p for p in ROLE_PHRASES if p in text]
+    # Keep only concrete tools, methods and specialist terms for search/scoring.
     tokens = [
         token for token in re.findall(r"[a-zA-Z][a-zA-Z0-9+#.-]{2,}", text)
-        if token not in stop and not token.isdigit()
+        if token not in GENERIC_STOPWORDS and not token.isdigit()
     ]
     return list(dict.fromkeys(found + tokens))[:24]
 
+def _requested_roles(profile: str) -> list[str]:
+    text = re.sub(r"[^a-z0-9+#. ]", " ", profile.lower())
+    return [phrase for phrase in ROLE_PHRASES if phrase in text]
+
 def _score(job: dict[str, Any], profile: str) -> tuple[int, str]:
-    prompt = profile.lower()
-    title = job["job_title"].lower()
-    body = f"{job.get('description', '')} {job.get('skills', '')} {job.get('seniority', '')}".lower()
-    terms = _profile_terms(profile)
-    title_hits = [term for term in terms if term in title]
-    body_hits = [term for term in terms if term in body]
-    score = min(70, len(title_hits) * 22 + len(body_hits) * 7)
-    reasons = []
-    if title_hits:
-        reasons.append("Title: " + ", ".join(title_hits[:3]))
-    if body_hits:
-        reasons.append("Profile keywords: " + ", ".join(body_hits[:5]))
-    years = re.search(r"(\d+)\s*\+?\s*(?:years|yrs)", prompt)
+    title = re.sub(r"[^a-z0-9+#. ]", " ", job.get("job_title", "").lower())
+    body = f"{job.get('description', '')} {job.get('skills', '')}".lower()
+    requested = _requested_roles(profile)
+    if not requested:
+        return 0, "No clear target job title could be extracted from the prompt"
+    title_hits = [phrase for phrase in requested if phrase in title]
+    # A title must identify one of the requested role types. Generic words such as
+    # manager, business, analyst or project are deliberately not enough.
+    if not title_hits:
+        return 0, "Job title does not match a requested role"
+
+    score = 50
+    reasons = ["Requested title: " + ", ".join(title_hits[:3])]
+    terms = [t for t in _profile_terms(profile) if t not in requested and len(t) > 2]
+    tool_hits = [term for term in terms if re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", body)]
+    if tool_hits:
+        score += min(25, len(tool_hits) * 5)
+        reasons.append("Relevant skills/tools: " + ", ".join(tool_hits[:5]))
+
+    # Reward evidence of the requested experience band only when the listing states it.
+    years = re.search(r"(\d+)\s*\+?\s*(?:years|yrs)", profile.lower())
     if years:
         exp = int(years.group(1))
-        if exp >= 5 and re.search(r"senior|lead|principal|manager", title + " " + body):
-            score += 12
-            reasons.append("Seniority may fit stated experience")
-        elif exp <= 2 and re.search(r"junior|graduate|entry|associate", title + " " + body):
-            score += 12
-            reasons.append("Entry-level wording found")
-    language_hits = [lang for lang in LANGUAGES if re.search(r"\b" + re.escape(lang) + r"\b", prompt)]
-    if language_hits:
-        found = [lang for lang in language_hits if re.search(r"\b" + re.escape(lang) + r"\b", body)]
-        if found:
-            score += min(12, 4 * len(found))
-            reasons.append("Language mentioned: " + ", ".join(found))
-        else:
-            reasons.append("Language requirement not confirmed in listing")
-    # Keep the relevance score interpretable and avoid pretending to predict hiring outcomes.
-    return min(100, max(0, score)), "; ".join(reasons) or "Limited profile detail in vacancy text"
+        exp_match = re.search(r"(\d+)\s*\+?\s*(?:years|yrs)", body)
+        if exp_match and int(exp_match.group(1)) <= exp + 2:
+            score += 8
+            reasons.append("Experience requirement appears compatible")
+
+    # Penalise clearly incompatible mandatory language requirements when the user
+    # says their level is basic/intermediate rather than fluent.
+    low_level = set()
+    for lang in ("german", "dutch", "french"):
+        if re.search(r"(?:basic|a1|a2|intermediate|b1).{0,35}" + lang + r"|" + lang + r".{0,35}(?:basic|a1|a2|intermediate|b1)", profile.lower()):
+            low_level.add(lang)
+    for lang in low_level:
+        if re.search(r"(?:fluent|native|c1|c2|professional fluency).{0,35}" + lang + r"|" + lang + r".{0,35}(?:fluent|native|c1|c2|professional fluency)", body):
+            score -= 25
+            reasons.append(f"Potential language-level mismatch: {lang}")
+    return max(0, min(100, score)), "; ".join(reasons)
 
 def _fetch_arbeitnow(session: requests.Session, countries: list[str]) -> tuple[list[dict[str, Any]], str]:
     rows = []
@@ -331,14 +350,22 @@ def search_jobs(profile: str, countries: list[str]) -> tuple[list[dict[str, Any]
         except Exception as exc:
             statuses[name] = {"ok": False, "count": 0, "message": str(exc)[:180]}
 
-    unique = {}
+    # Deduplicate mirrored feed entries by employer, title and location, not only URL.
+    unique: dict[tuple[str, str, str], dict[str, Any]] = {}
     for row in all_rows:
-        unique[row["id"]] = row
+        key = (row["job_title"].strip().lower(), row["company"].strip().lower(), row["location"].strip().lower())
+        if key not in unique:
+            unique[key] = row
+
     ranked = []
     for row in unique.values():
         score, reasons = _score(row, profile)
+        if score < 40:
+            continue
         row["match_score"] = score
         row["match_reasons"] = reasons
         ranked.append(row)
     ranked.sort(key=lambda item: (item["match_score"], item.get("posted_date", "")), reverse=True)
-    return ranked[:300], statuses
+    return ranked[:100], statuses
+
+return ranked[:300], statuses
