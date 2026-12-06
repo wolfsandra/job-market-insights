@@ -1,0 +1,13 @@
+job_title,seniority,location,company,salary_eur,skills,posted_date
+Data Analyst,Junior,Berlin,Northstar Analytics,45000,"SQL, Python, Tableau",2025-01-04
+Data Analyst,Mid,Munich,MetricWorks,58000,"SQL, Power BI, Excel",2025-01-08
+Data Analyst,Senior,Hamburg,DataHarbor,68000,"Python, SQL, Looker",2025-01-11
+Data Scientist,Mid,Berlin,ModelFoundry,70000,"Python, Machine Learning, SQL",2025-01-13
+Data Scientist,Senior,Munich,DeepSignal,85000,"Python, PyTorch, Machine Learning",2025-01-16
+Data Engineer,Mid,Berlin,Pipeline Labs,72000,"Python, SQL, Spark, Airflow",2025-01-18
+Data Engineer,Senior,Frankfurt,CloudMetric,88000,"Python, AWS, Spark, Docker",2025-01-21
+Business Analyst,Junior,Hamburg,ClearPath,42000,"Excel, SQL, Power BI",2025-01-24
+Business Analyst,Mid,Berlin,Insight Avenue,56000,"SQL, Tableau, Excel",2025-01-27
+ML Engineer,Mid,Munich,NeuralWorks,79000,"Python, PyTorch, Docker, AWS",2025-01-30
+Product Analyst,Mid,Frankfurt,ProductLoop,61000,"SQL, Amplitude, Python",2025-02-02
+BI Developer,Senior,Berlin,VisualStack,74000,"Power BI, SQL, DAX",2025-02-05
