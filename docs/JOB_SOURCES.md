@@ -9,6 +9,8 @@ The searcher uses public, documented feeds and employer-hosted ATS job-board end
 | Federal Employment Agency (Bundesagentur für Arbeit) | Germany | Public job-search endpoint; queried automatically when Germany is selected. |
 | Arbeitnow | Germany / Europe | Public job-board API; country-filtered after retrieval. |
 | Adzuna | Germany and Netherlands | Requires Render environment variables `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`. |
+| Himalayas | Remote roles open to candidates in Germany / Netherlands | Free public country-filtered API; attribution and original application-link rules are respected. |
+| Jobicy | Europe-wide remote roles | Free public API; filtered to Europe-eligible listings and original source URLs retained. |
 | Greenhouse, Lever, Ashby | Employer career pages | Public ATS endpoints; add employer board slugs to `ATS_BOARDS`. |
 | Recruitee | Employer career pages | Public company offers endpoint; add company slug to `ATS_BOARDS`. |
 | SmartRecruiters | Employer career pages | Public company postings endpoint; add company identifier to `ATS_BOARDS`. |
