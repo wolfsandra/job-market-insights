@@ -208,8 +208,7 @@ def _score(job: dict[str, Any], profile: str) -> tuple[int, str]:
             low_level.add(lang)
     for lang in low_level:
         if re.search(r"(?:fluent|native|c1|c2|professional fluency).{0,35}" + lang + r"|" + lang + r".{0,35}(?:fluent|native|c1|c2|professional fluency)", body):
-            score -= 25
-            reasons.append(f"Potential language-level mismatch: {lang}")
+            return 0, f"Excluded: listing appears to require fluent {lang}, above the level stated in the prompt"
     return max(0, min(100, score)), "; ".join(reasons)
 
 def _fetch_arbeitnow(session: requests.Session, countries: list[str]) -> tuple[list[dict[str, Any]], str]:
