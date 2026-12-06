@@ -58,6 +58,8 @@ if "statuses" in st.session_state:
         with col:
             if status.get("ok"):
                 st.metric(source, f"{status.get('count', 0)} found")
+                if status.get("message"):
+                    st.caption(status["message"])
             else:
                 st.metric(source, "Unavailable")
                 st.caption(status.get("message", "Source could not be queried."))
